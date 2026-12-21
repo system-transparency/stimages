@@ -29,7 +29,7 @@ Example tagging stimages-0.0.6:
 - synchronize test/getting-started.sh and project/docs/content/docs/introduction/build.md
 - Test that getting started script works (and hence the build guide should be working)
   - Option 1 (podman):
-    - podman run -it --rm -v "$PWD:/c" -e STIMAGESVER=releng-$XYZ debian:bookworm-backports /c/test/getting-started.sh
+    - podman run -it --rm -v "$PWD:/c" -e STIMAGESVER=releng-$XYZ debian:trixie /c/test/getting-started.sh
   - Option 2 (fresh Debian stable system)
     - env QEMU_RAM=8G make distclean boot
       root
