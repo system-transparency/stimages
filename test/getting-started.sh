@@ -5,19 +5,19 @@ set -eu
 # NOTE: This file is manually maintained -- when the docs are being changed, someone need to update this file.
 
 # Prerequisites:
-# - Debian 12.x or podman
+# - Debian 13.x or podman
 # - 1.2G free space on $TMPDIR (/tmp)
 # - Internet access, for downloading Debian packages
 
-# Usage, running on Debian 12.x:
+# Usage, running on Debian 13.x:
 #   test/getting-started.sh && rm -irf stimages
 # Usage, running in a podman container:
-#   podman run -it --rm -v "$PWD:/c" debian:bookworm-backports /c/test/getting-started.sh
+#   podman run -it --rm -v "$PWD:/c" debian:trixie /c/test/getting-started.sh
 
 [ $# -gt 0 ] && { STIMAGESVER="$1"; shift; } # git clone -b
 STIMAGESVER=${STIMAGESVER-main}
 [ $# -gt 0 ] && { STMGRVER="$1"; shift; } # go install @
-STMGRVER=${STMGRVER-v0.6.6}
+STMGRVER=${STMGRVER-v0.7.2}
 
 if [ -v container ]; then
     trap bash EXIT
@@ -32,15 +32,13 @@ fi
 [ -z "$(command -v qemu-system-x86_64)" ] && sudo apt install -y qemu-system-x86 ovmf ncat
 
 ### Prepare for building
-[ -z "$(command -v go)" ] && sudo apt install -y golang-1.23-go && export PATH="/usr/lib/go-1.23/bin/:$PATH"
+[ -z "$(command -v go)" ] && sudo apt install -y golang-1.24-go && export PATH="/usr/lib/go-1.24/bin/:$PATH"
 [ -z "$(command -v update-ca-certificates)" ] && sudo apt install -y ca-certificates
 [ -z "$(command -v git)" ] && sudo apt install -y git
 [ -z "$(command -v cpio)" ] && sudo apt install -y cpio
 [ -z "$(command -v pigz)" ] && sudo apt install -y pigz
+[ -z "$(command -v fakechroot)" ] && sudo apt install -y fakechroot fakeroot
 [ -z "$(command -v mmdebstrap)" ] && sudo apt install -y mmdebstrap
-# TODO: any or both of libsystemd-shared and man-db required? If so, update docs/content/docs/introduction/build.md
-#find /usr/lib* -name libsystemd-shared\*.so -quit || sudo apt install -y libsystemd-shared
-#[ ! -e FIXME ] && sudo apt install -y man-db
 
 git clone -b "$STIMAGESVER" https://git.glasklar.is/system-transparency/core/stimages.git
 pushd stimages
@@ -75,7 +73,7 @@ stmgr ospkg sign \
 	  --ospkg my-os
 
 ## Boot the OS package
-cp /usr/share/OVMF/OVMF_VARS.fd OVMF_VARS.fd
+cp /usr/share/OVMF/OVMF_VARS_4M.fd OVMF_VARS.fd
 (for e in json zip; do ncat -lc "printf 'HTTP/1.1 200 OK\n\n'; cat my-os.$e" 0.0.0.0 8080; done) &
 qemu-system-x86_64 \
         -m 3G \
@@ -85,7 +83,7 @@ qemu-system-x86_64 \
         -no-reboot \
         -nographic \
         -rtc base=localtime \
-        -drive if=pflash,format=raw,file=/usr/share/OVMF/OVMF_CODE.fd,readonly=on \
+        -drive if=pflash,format=raw,file=/usr/share/OVMF/OVMF_CODE_4M.fd,readonly=on \
         -drive if=pflash,format=raw,file=OVMF_VARS.fd \
         -object rng-random,filename=/dev/urandom,id=rng0 \
         -device virtio-rng-pci,rng=rng0 \
